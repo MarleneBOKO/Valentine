@@ -4,259 +4,246 @@ import { ref, onMounted } from 'vue'
 const accepted = ref(false)
 const yesScale = ref(1)
 const message = ref("Billy, will you be my Valentine?")
+const isMoved = ref(false) 
 
-// Position du bouton NON
-const noX = ref(window.innerWidth / 2 + 100)
-const noY = ref(window.innerHeight / 2)
+const noX = ref(0)
+const noY = ref(0)
 
 const messages = [
-"Are you sure?",
-"Think again...",
-"This button is not really an option.",
-"Wrong choice.",
-"Try again."
+  "Are you sure?",
+  "Think again...",
+  "This button is not really an option.",
+  "Wrong choice.",
+  "Try again."
 ]
 
 function moveNo(){
+  const card = document.querySelector(".card")
+  const btn = document.querySelector(".no")
+  if (!card || !btn) return
 
-    const btnWidth = 110
-    const btnHeight = 45
-    const margin = 40
+  const cardRect = card.getBoundingClientRect()
+  const btnWidth = btn.offsetWidth
+  const btnHeight = btn.offsetHeight
 
-    const maxX = window.innerWidth - btnWidth - margin
-    const maxY = window.innerHeight - btnHeight - margin
+  if (!isMoved.value) {
+    isMoved.value = true
+  }
 
-    const minX = margin
-    const minY = margin
+  // Calcul pour rester strictement dans la card
+  noX.value = Math.random() * (cardRect.width - btnWidth - 40) + 20
+  noY.value = Math.random() * (cardRect.height - btnHeight - 40) + 20
 
-    noX.value = Math.random() * (maxX - minX) + minX
-    noY.value = Math.random() * (maxY - minY) + minY
+  yesScale.value += 0.1
+  if(yesScale.value > 2) yesScale.value = 2
 
-    yesScale.value += 0.04
-
-    if(yesScale.value > 1.35){
-        yesScale.value = 1.35
-    }
-
-    message.value =
-        messages[Math.floor(Math.random()*messages.length)]
+  message.value = messages[Math.floor(Math.random() * messages.length)]
 }
 
 function accept(){
-    accepted.value = true
+  accepted.value = true
 }
 
-//////////////////////////////////////////////////////
-// COEURS VERTS
-//////////////////////////////////////////////////////
-
 onMounted(()=>{
-
-    const container = document.querySelector(".hearts")
-
-    setInterval(()=>{
-
-        const heart = document.createElement("div")
-        heart.innerHTML = "💚"
-
-        heart.classList.add("heart")
-
-        heart.style.left = Math.random() * 100 + "vw"
-        heart.style.fontSize = (Math.random()*18+8)+"px"
-        heart.style.animationDuration = (Math.random()*3+4)+"s"
-
-        container.appendChild(heart)
-
-        setTimeout(()=>heart.remove(),7000)
-
-    },400)
-
+  const container = document.querySelector(".hearts")
+  setInterval(()=>{
+    const heart = document.createElement("div")
+    heart.innerHTML = "💚"
+    heart.classList.add("heart")
+    heart.style.left = Math.random()*100 + "vw"
+    heart.style.fontSize = (Math.random()*18+8)+"px"
+    heart.style.animationDuration = (Math.random()*3+4)+"s"
+    container.appendChild(heart)
+    setTimeout(()=>heart.remove(),7000)
+  },400)
 })
 </script>
 
 <template>
-
 <div class="page">
+  <div class="hearts"></div>
 
-    <div class="hearts"></div>
+  <div v-if="!accepted" class="card">
+    <img src="https://media.giphy.com/media/l0MYB8Ory7Hqefo9a/giphy.gif" class="gif"/>
+    
+    <h1 class="title">{{ message }}</h1>
 
-    <!-- CARD -->
-    <div v-if="!accepted" class="card">
-
-        <img
-        src="https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif"
-        class="gif"
-        />
-
-        <h1 class="title">
-            {{ message }}
-        </h1>
-
-        <button
-        class="yes"
-        :style="{ transform:`scale(${yesScale})`}"
-        @click="accept"
-        >
-            Yes
+    <div class="btn-container">
+      <div class="yes-wrapper">
+        <button class="yes" :style="{ transform:`scale(${yesScale})` }" @click="accept">
+          Yes
         </button>
+      </div>
 
-    </div>
-
-    <!-- NON -->
-    <button
-        v-if="!accepted"
+      <button
         class="no"
-        :style="{
-            left: noX + 'px',
-            top: noY + 'px'
-        }"
+        :class="{ 'absolute': isMoved }"
+        :style="isMoved ? { left: noX + 'px', top: noY + 'px' } : {}"
         @mouseenter="moveNo"
-        @mousemove="moveNo"
-    >
+        @click="moveNo"
+      >
         No
-    </button>
+      </button>
+    </div>
+  </div>
 
-    <!-- SUCCESS -->
-    <transition name="fade">
-
-        <div v-if="accepted" class="success">
-
-            <img
-            src="https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif"
-            class="successGif"
-            />
-
-            <h1>
-                You had no choice anyway.
-            </h1>
-
-        </div>
-
-    </transition>
-
+  <transition name="fade">
+    <div v-if="accepted" class="success">
+      <img src="https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif" class="successGif"/>
+      <h1>You had no choice anyway. ❤️</h1>
+    </div>
+  </transition>
 </div>
-
 </template>
 
 <style>
-
-.page{
-    height:100vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    background:linear-gradient(135deg,#134e4a,#10b981);
-    overflow:hidden;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI";
+/* 1. RESET COMPLET POUR EVITER LE DECALAGE */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-/* CARD */
-
-.card{
-    width:350px;
-    padding:32px;
-    border-radius:28px;
-    backdrop-filter:blur(18px);
-    background:rgba(255,255,255,0.12);
-    box-shadow:0 20px 40px rgba(0,0,0,0.25);
-    text-align:center;
-    z-index:2;
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden; /* Empêche tout scroll bizarre */
+  background-color: #134e4a;
 }
 
-.gif{
-    width:210px;
-    border-radius:16px;
-    margin-bottom:20px;
+/* 2. LA PAGE (Conteneur Principal) */
+.page {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #134e4a 0%, #10b981 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  position: relative;
+  overflow: hidden;
 }
 
-.title{
-    font-size:22px;
-    font-weight:600;
-    color:white;
-    margin-bottom:28px;
+/* 3. LA CARTE (Bien centrée) */
+.card {
+  width: 90%;
+  max-width: 500px;
+  min-height: 450px;
+  padding: 40px;
+  border-radius: 32px;
+  backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* YES */
-
-.yes{
-    border:none;
-    padding:12px 26px;
-    border-radius:14px;
-    font-size:18px;
-    cursor:pointer;
-    background:#34d399;
-    color:#064e3b;
-    transition:.25s;
+.btn-container {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 120px;
 }
 
-/* NO */
-
-.no{
-    position:fixed;
-    z-index:999;
-    border:none;
-    padding:10px 22px;
-    border-radius:14px;
-    font-size:16px;
-    cursor:pointer;
-    background:#052e2b;
-    color:#a7f3d0;
-
-    transition:
-        left .18s linear,
-        top .18s linear,
-        transform .15s;
+.yes-wrapper {
+  flex: 1;
+  display: flex;
+  justify-content: center;
 }
 
-.no:hover{
-    transform:scale(1.05);
+.gif {
+  width: 220px;
+  border-radius: 20px;
+  margin-bottom: 25px;
 }
 
-/* SUCCESS */
-
-.success{
-    position:absolute;
-    text-align:center;
-    color:white;
-     /* background:linear-gradient(135deg,#134e4a,#10b981); */
+.title {
+  font-size: 26px;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 25px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.2);
 }
 
-.successGif{
-    width:250px;
-    margin-bottom:20px;
+.yes {
+  border: none;
+  padding: 15px 35px;
+  border-radius: 18px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #34d399;
+  color: #064e3b;
+  box-shadow: 0 4px 15px rgba(52, 211, 153, 0.4);
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* HEARTS */
-
-.hearts{
-    position:absolute;
-    width:100%;
-    height:100%;
-    pointer-events:none;
+.no {
+  border: none;
+  padding: 15px 35px;
+  border-radius: 18px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  background: #052e2b;
+  color: #a7f3d0;
+  position: relative;
+  z-index: 10;
+  white-space: nowrap;
 }
 
-.heart{
-    position:absolute;
-    top:-10px;
-    animation:fall linear forwards;
+.no.absolute {
+  position: absolute;
+  transition: left 0.15s ease-out, top 0.15s ease-out;
 }
 
-@keyframes fall{
-    to{
-        transform:translateY(110vh);
-        opacity:0;
-    }
+/* 4. SUCCESS SCREEN */
+.success {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #064e3b;
+  color: white;
+  z-index: 100;
 }
 
-/* TRANSITION */
-
-.fade-enter-active{
-    transition:.6s;
+.successGif {
+  width: 300px;
+  border-radius: 24px;
+  margin-bottom: 30px;
 }
 
-.fade-enter-from{
-    opacity:0;
-    transform:scale(.9);
+/* 5. HEARTS ANIMATION */
+.hearts {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
 }
 
+.heart {
+  position: absolute;
+  top: -20px;
+  animation: fall linear forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(110vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.fade-enter-active { transition: all 0.6s ease; }
+.fade-enter-from { opacity: 0; transform: scale(0.8); }
 </style>
